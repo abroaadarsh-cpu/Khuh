@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tahiri Digital Studio</title>
+<style>
+:root{--green:#14813a;--ink:#102416;--bg:#fff;--soft:#e8f6e4}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#eef8ee;--bg:#0f1b12;--soft:#19301f}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header,section,footer{padding:24px max(20px,calc((100% - 1000px)/2))}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;background:var(--soft)}
+nav a{color:var(--ink);text-decoration:none;margin-right:16px}
+.hero{display:flex;flex-wrap:wrap;gap:32px;align-items:center;background:linear-gradient(120deg,var(--bg) 40%,var(--soft))}
+.hero>div{flex:1 1 300px}
+h1{font-size:clamp(2.2rem,8vw,3.8rem);line-height:1.1;margin-bottom:16px}
+h2{margin-bottom:12px}
+.btn{display:inline-block;margin-top:20px;background:var(--green);color:#fff;padding:12px 26px;border-radius:8px;text-decoration:none;font-weight:700}
+.photo{min-height:280px;border-radius:24px;background:var(--soft) url(images/hero.jpg) center/cover}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.tabs button{background:none;color:var(--ink);border:2px solid var(--green);border-radius:30px}
+.tabs button.on{background:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
+.tile img{width:100%;height:100%;object-fit:cover}
+[hidden]{display:none!important}
+#admin label{display:block;margin-top:16px}
+input,select{display:block;width:100%;max-width:420px;padding:10px;font:inherit;border:1px solid var(--green);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:inherit;padding:10px 18px;margin-top:8px;border:0;border-radius:8px;background:var(--green);color:#fff;cursor:pointer}
+button.plain{background:none;color:var(--ink);text-decoration:underline}
+.del{position:absolute;bottom:6px;right:6px;background:#b3261e}
+#msg{margin-top:12px;font-weight:700}
+footer{background:var(--soft);text-align:center}
+</style>
+</head>
+<body>
+<header>
+<strong>Tahiri Digital Studio</strong>
+<nav><a href="#home">Home</a><a href="#work">Why choose me</a><a href="#order">Order</a><a href="#admin">Admin</a></nav>
+</header>
+<section class="hero" id="home">
+<div>
+<h1>Tahiri Digital Studio</h1>
+<p>Hello, I am Bilal, and I have mastered image editing. If you want an edited image, you can order it here.</p>
+<a class="btn" href="https://wa.me/923191285508">Order on WhatsApp</a>
+</div>
+<div class="photo" role="img" aria-label="A design by Bilal"></div>
+</section>
+<section id="work">
+<h2>Why choose me?</h2>
+<p>Here are pictures that I have already made.</p>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="gallery"></div>
+</section>
+<section id="admin" hidden>
+<h2>Admin</h2>
+<div id="login">
+<label>Password <input id="pass" type="password" autocomplete="off"></label>
+<label>GitHub token <input id="token" type="password" autocomplete="off"></label>
+<button id="enter">Log in</button>
+</div>
+<div id="panel" hidden>
+<label>New category <input id="newcat" placeholder="Milad"></label>
+<button id="addcat">Add category</button>
+<label>Category <select id="cat"></select></label>
+<label>Photos (up to 30) <input id="files" type="file" accept="image/*" multiple></label>
+<button id="upload">Upload photos</button>
+<button id="delcat" class="plain">Delete this category</button>
+<label>Top picture <input id="hero" type="file" accept="image/*"></label>
+<button id="savehero">Save top picture</button>
+<div class="grid" id="manage"></div>
+<button id="logout" class="plain">Log out</button>
+</div>
+<p id="msg" role="status"></p>
+</section>
+<footer id="order">
+<h2>Order your edited image</h2>
+<p>WhatsApp: 03191285508</p>
+<a class="btn" href="https://wa.me/923191285508">Send a message</a>
+</footer>
+<script>
+const $=id=>document.getElementById(id), BRANCH='main';
+let data={categories:[{id:'milad',name:'Milad',images:[]}]}, cfg=null, current='', busy=false;
+const say=t=>$('msg').textContent=t;
+
+/* ---------- gallery ---------- */
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function render(){
+  const cats=data.categories;
+  if(!cats.some(c=>c.id===current)) current=cats[0]?cats[0].id:'';
+  $('tabs').replaceChildren(...cats.map(c=>{
+    const b=el('button',{textContent:c.name,className:c.id===current?'on':''});
+    b.onclick=()=>{current=c.id;render()};return b}));
+  const c=cats.find(c=>c.id===current), imgs=c?c.images:[];
+  $('gallery').replaceChildren(...(imgs.length?imgs.map(src=>{
+    const a=el('a',{href:src,target:'_blank',className:'tile'});
+    a.append(el('img',{src,alt:c.name+' design',loading:'lazy'}));return a})
+    :[el('p',{textContent:'No photos here yet.'})]));
+  $('cat').replaceChildren(...cats.map(c=>el('option',{value:c.id,textContent:c.name})));
+  $('cat').value=current;
+  $('manage').replaceChildren(...imgs.map(src=>{
+    const d=el('div',{className:'tile'}), x=el('button',{textContent:'Delete',className:'del'});
+    d.append(el('img',{src,alt:''}),x);
+    x.onclick=()=>confirm('Delete this photo?')&&run(()=>publish([{path:src,remove:true}],dt=>
+      dt.categories.forEach(c=>c.images=c.images.filter(i=>i!==src))));
+    return d}));
+}
+fetch('data.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j)data=j}).catch(()=>{}).finally(render);
+
+/* The password opens the admin screen. The GitHub token is what allows saving. */
+const PASSWORD='@#$%^&*()';
+/* ---------- GitHub ---------- */
+async function gh(path,method='GET',body,raw){
+  let r;
+  try{
+  r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`,{method,cache:'no-store',
+    headers:{Authorization:'Bearer '+cfg.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'},
+    body:body&&JSON.stringify(body),
+    signal:AbortSignal.timeout(path==='/git/blobs'?120000:20000)});
+  }catch(e){throw new Error('Could not reach GitHub. Check your internet, try mobile data or another browser, then log in again.')}
+  if(!r.ok){const e=new Error('GitHub error '+r.status+' for '+cfg.owner+'/'+cfg.repo+'. Check that the token includes this repository.');e.status=r.status;throw e}
+  return r.json();
+}
+async function load(sha){
+  try{return await gh('/contents/data.json?ref='+sha,'GET',null,true)}
+  catch(e){if(e.status===404)return structuredClone(data);throw e}
+}
+/* one commit for all files, so 30 photos save together */
+async function publish(files,change){
+  say('Saving…');
+  const head=(await gh('/git/ref/heads/'+BRANCH)).object.sha;
+  const base=(await gh('/git/commits/'+head)).tree.sha;
+  const fresh=await load(head);
+  const tree=[];
+  for(const [n,f] of files.entries()){
+    let sha=null;
+    if(!f.remove){say(`Uploading ${n+1} of ${files.length}…`);
+      sha=(await gh('/git/blobs','POST',{content:f.content,encoding:'base64'})).sha}
+    tree.push({path:f.path,mode:'100644',type:'blob',sha});
+  }
+  change(fresh);
+  tree.push({path:'data.json',mode:'100644',type:'blob',content:JSON.stringify(fresh,null,1)});
+  const t=await gh('/git/trees','POST',{base_tree:base,tree});
+  const c=await gh('/git/commits','POST',{message:'Update gallery',tree:t.sha,parents:[head]});
+  await gh('/git/refs/heads/'+BRANCH,'PATCH',{sha:c.sha});
+  /* show new photos at once, before the website finishes updating */
+  files.forEach(f=>{if(!f.remove)preview[f.path]='data:image/jpeg;base64,'+f.content});
+  data=fresh;render();showPreviews();
+  say('Saved. Visitors will see it in a few minutes.');
+}
+const preview={};
+function showPreviews(){document.querySelectorAll('#gallery img,#manage img').forEach(i=>{
+  const s=i.getAttribute('src');if(preview[s])i.src=preview[s]})}
+async function run(job){
+  if(busy)return; busy=true;
+  try{await job()}catch(e){say(e.message)}
+  busy=false;
+}
+/* shrink big phone photos before saving */
+async function shrink(file){
+  const img=await createImageBitmap(file), s=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=el('canvas',{width:img.width*s,height:img.height*s}), x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.85).split(',')[1];
+}
+
+/* ---------- admin ---------- */
+function show(step){['login','panel'].forEach(i=>$(i).hidden=i!==step)}
+function route(){
+  $('admin').hidden=location.hash!=='#admin';
+  if(!$('admin').hidden)$('admin').scrollIntoView();
+}
+addEventListener('hashchange',route);route();
+async function open_(){
+  const head=(await gh('/git/ref/heads/'+BRANCH)).object.sha;
+  data=await load(head);render();show('panel');say('');
+}
+/* username and repository name come from the website address */
+const host=location.hostname, onPages=host.endsWith('.github.io');
+const OWNER=onPages?host.split('.')[0]:'abroaadarsh-cpu';
+const REPO=onPages?(location.pathname.split('/')[1]||'').replace('index.html','')||host:'tahiri';
+$('enter').onclick=()=>run(async()=>{
+  if($('pass').value!==PASSWORD)return say('Wrong password.');
+  const token=$('token').value.trim();
+  if(!token)return say('Paste your GitHub token.');
+  cfg={owner:OWNER,repo:REPO,token};
+  say('Checking…');
+  try{await open_()}catch(e){cfg=null;throw e}
+  $('pass').value=$('token').value='';
+});
+$('logout').onclick=()=>{cfg=null;show('login');say('')};
+$('cat').onchange=e=>{current=e.target.value;render();showPreviews()};
+$('addcat').onclick=()=>run(async()=>{
+  const name=$('newcat').value.trim();
+  if(!name)return say('Write a category name.');
+  const id='c'+Date.now();
+  await publish([],d=>d.categories.push({id,name,images:[]}));
+  current=id;render();showPreviews();$('newcat').value='';
+});
+$('delcat').onclick=()=>run(async()=>{
+  const c=data.categories.find(c=>c.id===current);
+  if(!c||!confirm(`Delete "${c.name}" and all its photos?`))return;
+  await publish(c.images.map(path=>({path,remove:true})),d=>d.categories=d.categories.filter(k=>k.id!==c.id));
+});
+$('upload').onclick=()=>run(async()=>{
+  const list=[...$('files').files], id=$('cat').value;
+  if(!id)return say('Add a category first.');
+  if(!list.length||list.length>30)return say('Choose 1 to 30 photos.');
+  say('Preparing photos…');
+  const files=[];
+  for(const [n,f] of list.entries())files.push({path:`images/${id}/${Date.now()}-${n}.jpg`,content:await shrink(f)});
+  await publish(files,d=>{const c=d.categories.find(c=>c.id===id);
+    if(!c)throw new Error('This category was deleted.');
+    c.images.push(...files.map(f=>f.path))});
+  $('files').value='';
+});
+$('savehero').onclick=()=>run(async()=>{
+  const f=$('hero').files[0];
+  if(!f)return say('Choose a picture.');
+  await publish([{path:'images/hero.jpg',content:await shrink(f)}],()=>{});
+  $('hero').value='';
+});
+</script>
+</body>
+</html>
